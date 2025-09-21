@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Beluga737 — Расписание стримов</title>
+
+<!-- Twitch Player SDK -->
+<script src="https://player.twitch.tv/js/embed/v1.js"></script>
+
+<style>
+  :root{
+    --bg:#050506;
+    --card:#0f1113;
+    --muted:#9aa0a6;
+    --accent:#1da1f2;
+    --danger:#ff6b6b;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg,#050506 0%, #0b0c0e 100%);
+    color:#e6eef3;
+    padding:18px;
+  }
+
+  /* Header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1300px;margin:0 auto 16px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:800;color:#051019;font-size:18px;box-shadow:0 8px 20px rgba(0,0,0,0.6)}
+  h1{margin:0;font-size:16px}
+  .lead{margin:0;color:var(--muted);font-size:12px}
+
+  .controls{display:flex;gap:10px;align-items:center}
+  .btn{background:var(--accent);color:#06141a;padding:8px 12px;border-radius:10px;font-weight:700;text-decoration:none;border:none;cursor:pointer;box-shadow:0 6px 18px rgba(29,161,242,0.12);font-size:13px}
+  .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(29,161,242,0.08)}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+
+  main{max-width:1300px;margin:0 auto;display:flex;gap:16px;align-items:flex-start}
+  .grid{display:grid;grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));gap:14px;flex:1 1 760px;align-items:start}
+
+  .day-card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.016), rgba(255,255,255,0.01));
+    border-radius:12px;padding:10px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 24px rgba(0,0,0,0.6);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .weekday{font-weight:700;font-size:13px;color:#fff}
+  .card-info{color:var(--muted);font-size:11px}
+  .daynum{background:var(--glass);padding:6px 8px;border-radius:8px;color:var(--muted);font-weight:700;font-size:12px}
+
+  .schedule-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0}
+  .entry{
+    display:grid;grid-template-columns:56px 1fr 94px;gap:8px;align-items:start;
+    padding:8px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.007), transparent);border:1px solid rgba(255,255,255,0.02);
+    min-height:56px;
+  }
+
+  .time{font-weight:700;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+  .time .end{font-weight:500;font-size:11px;color:var(--muted)}
+  .meta{display:flex;flex-direction:column;gap:6px}
+  .title{font-weight:700;font-size:13px;color:#fff;line-height:1.1;word-break:break-word}
+  .topics{font-size:11px;color:var(--muted);white-space:normal;word-break:break-word}
+
+  .status{display:flex;flex-direction:column;gap:6px;align-items:flex-end;min-width:94px}
+  .badge{padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+  .badge.live{background:linear-gradient(90deg,#ff6b6b,#ff8a6b);color:#111}
+  .badge.upcoming{background:rgba(255,255,255,0.03);color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+  .badge.done{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.02)}
+  .weekday-short{font-size:11px;color:var(--muted)}
+
+  /* Side: mini-player + общий кнопки */
+  .side{width:320px;display:flex;flex-direction:column;gap:12px}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+  .player-box{height:230px;border-radius:8px;overflow:hidden;background:#000;display:flex;flex-direction:column}
+  #twitchPlayer{flex:1;background:#000}
+  .player-controls{display:flex;align-items:center;gap:8px;padding:8px}
+  .play-btn{background:linear-gradient(90deg,#1da1f2,#0ea5e9);color:#041018;border-radius:8px;padding:8px 10px;font-weight:700;border:none;cursor:pointer}
+  .icon-btn{background:rgba(255,255,255,0.02);border-radius:8px;padding:8px;border:none;color:var(--muted);cursor:pointer}
+  .vol{display:flex;align-items:center;gap:8px;flex:1}
+  .vol input[type="range"]{width:100%}
+  .player-info{padding:8px 6px 6px 6px}
+  .p-title{font-weight:700;font-size:13px;margin-bottom:4px}
+  .p-sub{font-size:12px;color:var(--muted)}
+
+  footer{max-width:1300px;margin:18px auto 0;color:var(--muted);font-size:12px;text-align:center}
+
+  @media (max-width:540px){
+    .entry{grid-template-columns:56px 1fr;grid-template-rows:auto auto;gap:6px}
+    .status{grid-column:1/3;align-items:flex-start;text-align:left}
+    .side{width:100%}
+    main{flex-direction:column-reverse}
+  }
+
+  /* тонкий скроллбар */
+  *::-webkit-scrollbar{width:10px;height:10px}
+  *::-webkit-scrollbar-track{background:transparent}
+  *::-webkit-scrollbar-thumb{background: rgba(255,255,255,0.04);border-radius:999px;border:2px solid rgba(0,0,0,0.35)}
+  *{scrollbar-width:thin;scrollbar-color: rgba(255,255,255,0.04) transparent}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">B7</div>
+    <div>
+      <h1>Beluga737 — Расписание стримов</h1>
+      <div class="lead">Компактный вид — все «Предложить» в одном окне</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <a id="hdrTwitch" class="btn" href="https://twitch.tv/Beluga737" target="_blank" rel="noopener">Перейти на Twitch</a>
+    <button id="openSuggestGlobal" class="btn secondary">Предложить идею</button>
+    <a id="hdrDonate" class="btn ghost" href="https://donatealerts.com/r/Beluga737" target="_blank" rel="noopener">DonateAlerts</a>
+    <button id="openAdminBtn" class="btn secondary">Admin</button>
+  </div>
+</header>
+
+<main>
+  <section class="grid" id="scheduleGrid" aria-label="Расписание"></section>
+
+  <aside class="side">
+  <div id="stickyPanel" class="panel" style="position:sticky;top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:12px;color:var(--muted)">Текущий статус</div>
+          <div id="currentStatus" style="font-weight:700">— нет активных стримов —</div>
+        </div>
+        <div id="liveDotArea"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="player-box" aria-label="Мини-плеер Twitch">
+          <div id="twitchPlayer" aria-hidden="false"></div>
+
+          <div class="player-controls">
+            <button id="playPause" class="play-btn">Play</button>
+            <button id="muteBtn" class="icon-btn">Mute</button>
+            <div class="vol">
+              <input id="volRange" type="range" min="0" max="100" value="60" aria-label="Громкость">
+            </div>
+            <a id="openTwitchBtn" class="icon-btn" href="https://twitch.tv/Beluga737" target="_blank" rel="noopener" title="Открыть в Twitch">Open</a>
+          </div>
+
+          <div class="player-info">
+            <div class="p-title" id="playerTitle">Beluga737</div>
+            <div class="p-sub" id="playerSub">Плеер готов. Нажмите Play.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="openSuggestSide" class="small-btn" style="background:rgba(29,161,242,0.12);color:var(--accent)">Предложить идею</button>
+          <a class="small-btn" href="https://donatealerts.com/r/Beluga737" target="_blank" rel="noopener">Поддержать</a>
+          <a class="small-btn" href="https://discord.gg/YOURDISCORDLINK" target="_blank" rel="noopener">В Discord</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>© Beluga737</footer>
+
+<!-- Admin login modal -->
+<div id="adminModal" style="display:none;position:fixed;inset:0;background:rgba(3,6,10,0.6);align-items:center;justify-content:center;z-index:120">
+  <div style="width:100%;max-width:420px;background:#07080a;padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);margin:24px">
+    <h3 style="margin:0 0 8px 0">Панель администратора</h3>
+    <div id="adminMsg" style="color:var(--muted);font-size:13px;margin-bottom:8px">Введите пароль администратора.</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input id="adminPass" type="password" placeholder="Пароль" style="flex:1;padding:10px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)" />
+      <button id="adminLoginBtn" class="btn">Войти</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button id="adminCancel" class="btn secondary">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin control panel (shown after login) -->
+<div id="adminPanel" style="display:none;position:fixed;right:18px;top:80px;z-index:130;width:380px;background:#07080a;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 20px 60px rgba(0,0,0,0.7)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div style="font-weight:700">Admin — управление расписанием</div>
+    <div style="display:flex;gap:8px">
+      <button id="adminSaveBtn" class="btn">Сохранить</button>
+      <button id="adminLogoutBtn" class="btn secondary">Выйти</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:8px">
+    <input id="adminDate" type="date" style="flex:1;padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)" />
+    <button id="addStreamBtn" class="btn">Добавить стрим</button>
+  </div>
+
+  <div id="adminStreamsList" style="max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:8px"></div>
+</div>
+
+<!-- modal: универсальное окно предложений -->
+<div id="suggestModal" style="display:none;position:fixed;inset:0;background:rgba(3,6,10,0.6);align-items:center;justify-content:center;z-index:80">
+  <div style="width:100%;max-width:720px;background:#07080a;padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);margin:24px">
+    <h3 style="margin:0 0 8px 0">Предложить идею</h3>
+
+    <form id="suggestForm">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+        <div style="flex:1">
+          <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Тип предложения</label>
+          <div>
+            <label style="margin-right:10px"><input type="radio" name="ptype" value="date" /> На определённую дату</label>
+            <label style="margin-right:10px"><input type="radio" name="ptype" value="time" /> На определённое время</label>
+            <label><input type="radio" name="ptype" value="any" checked /> На любое время</label>
+          </div>
+        </div>
+
+        <div style="width:220px">
+          <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Привязать к стриму (по желанию)</label>
+          <select id="streamSelect" style="width:100%;padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)">
+            <option value="any">Любой стрим</option>
+            <!-- options будут добавлены скриптом -->
+          </select>
+        </div>
+      </div>
+
+      <div id="dateControls" style="display:none;gap:12px;margin-bottom:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div>
+            <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Дата</label>
+            <input id="prefDate" type="date" style="padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)"/>
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Время</label>
+            <input id="prefTime" type="time" style="padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)"/>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Ваше имя (необязательно)</label>
+        <input id="userName" type="text" placeholder="Например: Иван" style="width:100%;padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)"/>
+      </div>
+
+      <div style="margin-top:8px">
+        <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:6px">Идея</label>
+        <textarea id="ideaText" rows="5" placeholder="Коротко опишите идею..." style="width:100%;padding:8px;border-radius:8px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)"></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button type="button" id="cancelSuggest" class="btn secondary">Отмена</button>
+        <button type="submit" class="btn">Отправить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ========== Данные расписания (замени реальными) ========== */
+const scheduleData = generateSampleWeek(); // функция внизу
+/* ========================================================= */
+
+/* Рендер карточек — без кнопок действий в каждом блоке */
+const grid = document.getElementById('scheduleGrid');
+const currentStatusEl = document.getElementById('currentStatus');
+const liveDotArea = document.getElementById('liveDotArea');
+
+function render(){
+  grid.innerHTML = '';
+  const now = new Date();
+  let anyLive = false;
+  let liveInfo = null;
+
+  scheduleData.forEach(day => {
+    const card = document.createElement('article');
+    card.className = 'day-card';
+
+    card.innerHTML = `
+      <div class="day-head">
+        <div>
+          <div class="weekday">${day.weekday}</div>
+          <div class="card-info">${day.dateStr}</div>
+        </div>
+        <div class="daynum">${day.dayNum}</div>
+      </div>
+    `;
+
+    const list = document.createElement('div');
+    list.className = 'schedule-list';
+
+    day.entries.forEach(e => {
+      const startDt = combineDateTime(day.date, e.start);
+      const endDt   = combineDateTime(day.date, e.end);
+      let status = 'upcoming';
+      if (now >= startDt && now <= endDt){ status='live'; anyLive=true; liveInfo={day,entry:e}; }
+      else if (now > endDt) status='done';
+
+      const entry = document.createElement('div');
+      entry.className = 'entry';
+      entry.innerHTML = `
+        <div class="time">
+          <div class="start">${e.start}</div>
+          <div class="end">${e.end}</div>
+        </div>
+
+        <div class="meta">
+          <div class="title">${escapeHtml(e.title)}</div>
+          <div class="topics">${Array.isArray(e.topics) ? e.topics.join(' • ') : e.topics}</div>
+        </div>
+
+        <div class="status">
+          <div class="badge ${status === 'live' ? 'live' : status === 'upcoming' ? 'upcoming' : 'done'}">
+            ${status === 'live' ? 'Сейчас в эфире' : status === 'upcoming' ? 'Скоро' : 'Завершено'}
+          </div>
+          <div class="weekday-short">${day.weekdayShort}</div>
+        </div>
+      `;
+
+      list.appendChild(entry);
+    });
+
+    card.appendChild(list);
+    grid.appendChild(card);
+  });
+
+  if (anyLive && liveInfo){
+    currentStatusEl.textContent = `ON AIR — ${liveInfo.entry.title} (${liveInfo.entry.start}–${liveInfo.entry.end})`;
+    liveDotArea.innerHTML = `<div style="width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 10px rgba(255,107,107,0.6)"></div>`;
+  } else {
+    currentStatusEl.textContent = '— нет активных стримов —';
+    liveDotArea.innerHTML = '';
+  }
+}
+render();
+setInterval(render, 60*1000);
+
+/* ========== Универсальное окно предложений ========== */
+const suggestModal = document.getElementById('suggestModal');
+const openSuggestGlobal = document.getElementById('openSuggestGlobal');
+const openSuggestSide = document.getElementById('openSuggestSide');
+const cancelSuggest = document.getElementById('cancelSuggest');
+const streamSelect = document.getElementById('streamSelect');
+const dateControls = document.getElementById('dateControls');
+const prefDate = document.getElementById('prefDate');
+const prefTime = document.getElementById('prefTime');
+const suggestForm = document.getElementById('suggestForm');
+
+function populateStreamSelect(){
+  // добавим в select список доступных стримов (день + время + title)
+  // первый option уже = Любой стрим
+  for (const day of scheduleData){
+    for (const e of day.entries){
+      const opt = document.createElement('option');
+      // value — удобный читаемый текст
+      opt.value = `${day.dateISO} ${e.start}-${e.end} — ${e.title}`;
+      opt.textContent = `${day.weekdayShort} ${day.dateStr.split(' ')[0]} ${e.start} — ${e.title}`;
+      streamSelect.appendChild(opt);
+    }
+  }
+}
+populateStreamSelect();
+
+function openSuggest(){
+  // сбросить поля
+  suggestForm.reset();
+  // показать/скрыть контролы по умолчанию (ptype=any)
+  handlePtypeChange();
+  suggestModal.style.display = 'flex';
+}
+openSuggestGlobal.addEventListener('click', openSuggest);
+openSuggestSide.addEventListener('click', openSuggest);
+cancelSuggest.addEventListener('click', ()=> suggestModal.style.display = 'none');
+suggestModal.addEventListener('click', (e)=> { if (e.target === suggestModal) suggestModal.style.display = 'none'; });
+
+// переключение типа предложения
+function handlePtypeChange(){
+  const val = suggestForm.elements['ptype'].value;
+  // 'date' -> show date only, 'time' -> show date+time, 'any' -> hide
+  if (val === 'date'){ dateControls.style.display = 'flex'; prefTime.style.display = 'none'; prefTime.value = ''; }
+  else if (val === 'time'){ dateControls.style.display = 'flex'; prefTime.style.display = 'inline-block'; }
+  else { dateControls.style.display = 'none'; prefDate.value=''; prefTime.value=''; }
+}
+suggestForm.elements['ptype'].forEach(r => r.addEventListener('change', handlePtypeChange));
+
+// submit -> mailto
+suggestForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const to = 'your_email@example.com'; // <- замените на реальный e-mail
+  const name = encodeURIComponent(document.getElementById('userName').value || 'Аноним');
+  const idea = encodeURIComponent(document.getElementById('ideaText').value || '(без текста)');
+  const stream = encodeURIComponent(streamSelect.value || 'Любой стрим');
+  const ptype = suggestForm.elements['ptype'].value;
+  let when = '';
+
+  if (ptype === 'date') {
+    when = prefDate.value ? `Дата: ${prefDate.value}` : 'Дата: (не указана)';
+  } else if (ptype === 'time') {
+    when = (prefDate.value ? `Дата: ${prefDate.value}` : 'Дата: (не указана)') + (prefTime.value ? ` Время: ${prefTime.value}` : ' Время: (не указано)');
+  } else {
+    when = 'Любое время';
+  }
+
+  const subject = encodeURIComponent(`[Идея] ${decodeURIComponent(stream)} — ${ptype}`);
+  const bodyText = `Имя: ${decodeURIComponent(name)}\nПривязка к стриму: ${decodeURIComponent(stream)}\nВремя/дата: ${when}\n\nИдея:\n${decodeURIComponent(idea)}`;
+  const mailto = `mailto:${to}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
+  window.location.href = mailto;
+  suggestModal.style.display = 'none';
+});
+
+/* ========== Мини-плеер (правый блок) ========== */
+/*
+  Используется Twitch.Player из SDK. ВАЖНО: Twitch требует указать parent — домен(ы) страницы.
+  По умолчанию код подставляет window.location.hostname как parent.
+  При локальной проверке в некоторых браузерах может понадобиться заменить parent на 'localhost',
+  а при публикации на реальном сайте — в списке parent у Twitch должен быть твой домен.
+*/
+const channelName = 'Beluga737';
+const parentHost = window.location.hostname || 'localhost'; // при проблемах - поменяй вручную на 'localhost' или свой домен
+
+let twitchPlayer = null;
+function createTwitchPlayer(){
+  if (!window.Twitch || !window.Twitch.Player) {
+    document.getElementById('playerSub').textContent = 'SDK Twitch не загружен.';
+    return;
+  }
+  // очистка контейнера
+  document.getElementById('twitchPlayer').innerHTML = '';
+  try {
+    twitchPlayer = new Twitch.Player('twitchPlayer', {
+      channel: channelName,
+      width: '100%',
+      height: '100%',
+      autoplay: false,
+      muted: false,
+      controls: false,
+      parent: [parentHost]
+    });
+    twitchPlayer.addEventListener(Twitch.Player.READY, () => {
+      try { twitchPlayer.setVolume(0.6); } catch(e){}
+      document.getElementById('playerSub').textContent = 'Плеер готов. Нажмите Play.';
+    });
+  } catch (err){
+    console.warn('Twitch.Player error', err);
+    document.getElementById('playerSub').textContent = 'Не удалось загрузить плеер (проверь parent).';
+  }
+}
+createTwitchPlayer();
+
+const playBtn = document.getElementById('playPause');
+const muteBtn = document.getElementById('muteBtn');
+const volRange = document.getElementById('volRange');
+const playerTitleEl = document.getElementById('playerTitle');
+const playerSubEl = document.getElementById('playerSub');
+const openTwitchBtn = document.getElementById('openTwitchBtn');
+openTwitchBtn.href = `https://twitch.tv/${channelName}`;
+
+playBtn.addEventListener('click', () => {
+  if (!twitchPlayer){ createTwitchPlayer(); return; }
+  try {
+    if (typeof twitchPlayer.play === 'function' && typeof twitchPlayer.pause === 'function'){
+      if (playBtn.dataset.playing === '1'){
+        twitchPlayer.pause(); playBtn.textContent = 'Play'; playBtn.dataset.playing = '0';
+      } else {
+        twitchPlayer.play(); playBtn.textContent = 'Pause'; playBtn.dataset.playing = '1';
+      }
+    } else {
+      playerSubEl.textContent = 'Управление воспроизведением может быть ограничено браузером/Twitch.';
+    }
+  } catch (err){
+    console.warn(err);
+    playerSubEl.textContent = 'Не удалось управлять плеером.';
+  }
+});
+
+muteBtn.addEventListener('click', () => {
+  try {
+    if (!twitchPlayer) return;
+    if (typeof twitchPlayer.setMuted === 'function' && typeof twitchPlayer.getMuted === 'function'){
+      const muted = twitchPlayer.getMuted ? twitchPlayer.getMuted() : false;
+      twitchPlayer.setMuted(!muted);
+      muteBtn.textContent = muted ? 'Mute' : 'Unmute';
+    } else {
+      // fallback - переключаем громкость
+      if (volRange.value > 0){ volRange.dataset.prev = volRange.value; volRange.value = 0; setVolumeFromRange(); muteBtn.textContent = 'Unmute'; }
+      else { volRange.value = volRange.dataset.prev || 60; setVolumeFromRange(); muteBtn.textContent = 'Mute'; }
+    }
+  } catch(e){ console.warn(e); }
+});
+
+volRange.addEventListener('input', setVolumeFromRange);
+function setVolumeFromRange(){
+  const v = Number(volRange.value) / 100;
+  try { if (twitchPlayer && typeof twitchPlayer.setVolume === 'function') twitchPlayer.setVolume(v); } catch(e){}
+  muteBtn.textContent = (v === 0) ? 'Unmute' : 'Mute';
+}
+
+function combineDateTime(dateObj, timeStr){
+  const [hh,mm] = timeStr.split(':').map(Number);
+  return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), hh, mm, 0, 0);
+}
+function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function unescapeHtml(s){ return String(s).replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'); }
+
+/* ========== Demo schedule generator (замени данными) ========== */
+function generateSampleWeek(){
+  const out = [];
+  const base = new Date();
+  for(let i=0;i<7;i++){
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+i);
+    const weekday = d.toLocaleDateString('ru-RU', {weekday:'long'});
+    const weekdayShort = d.toLocaleDateString('ru-RU', {weekday:'short'});
+    const dateStr = d.toLocaleDateString('ru-RU', {day:'2-digit', month:'long'});
+    const dayNum = d.toLocaleDateString('ru-RU', {day:'2-digit'});
+    const entries = sampleEntriesForDay(i);
+    out.push({ date: d, dateISO: d.toISOString().slice(0,10), weekday: capitalize(weekday), weekdayShort: capitalize(weekdayShort), dateStr, dayNum, entries });
+  }
+  return out;
+}
+function sampleEntriesForDay(offset){
+  const pool = [
+    {start:'10:00', end:'11:30', title:'Лёгкая утренняя сессия', topics:['Чилл','Музыка']},
+    {start:'12:00', end:'14:00', title:'Игры и общение', topics:['Among Us','Вопросы и ответы']},
+    {start:'15:00', end:'17:00', title:'Обучение: стриминг и настройки', topics:['OBS','Аудио','Чат-боты']},
+    {start:'18:00', end:'20:00', title:'Развлекательный стрим', topics:['Мини-игры','Челленджи']},
+    {start:'21:00', end:'23:00', title:'Вечерний рандом', topics:['Рандом игры','Реакции']},
+  ];
+  const n = (offset % 3) + 2;
+  const arr = [];
+  for(let i=0;i<n;i++){ const p = pool[(offset + i) % pool.length]; arr.push({start:p.start, end:p.end, title:p.title, topics:p.topics}); }
+  return arr;
+}
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ====== Admin + Storage + Links ====== */
+// Настраиваемые ссылки (впишите свои)
+const LINKS = {
+  twitch: 'https://twitch.tv/Beluga737',
+  boosty: 'https://boosty.to/Beluga737',
+  donate: 'https://donatealerts.com/r/Beluga737',
+  youtube: 'https://youtube.com/channel/YOURCHANNEL'
+};
+
+// Применяем ссылки в шапке и кнопках
+(function applyLinks(){
+  const hdrT = document.getElementById('hdrTwitch'); if (hdrT) hdrT.href = LINKS.twitch;
+  const hdrD = document.getElementById('hdrDonate'); if (hdrD) hdrD.href = LINKS.donate;
+  const openT = document.getElementById('openTwitchBtn'); if (openT) openT.href = LINKS.twitch;
+})();
+
+// localStorage keys
+const LS = { adminHash: 'bh_admin_hash_v1', schedule: 'bh_schedule_v1' };
+
+// Hashing password with Web Crypto (SHA-256 -> hex)
+async function sha256Hex(text){
+  const enc = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// Admin UI elements
+const openAdminBtn = document.getElementById('openAdminBtn');
+const adminModal = document.getElementById('adminModal');
+const adminPass = document.getElementById('adminPass');
+const adminLoginBtn = document.getElementById('adminLoginBtn');
+const adminCancel = document.getElementById('adminCancel');
+const adminPanel = document.getElementById('adminPanel');
+const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+const adminSaveBtn = document.getElementById('adminSaveBtn');
+const adminDate = document.getElementById('adminDate');
+const addStreamBtn = document.getElementById('addStreamBtn');
+const adminStreamsList = document.getElementById('adminStreamsList');
+const adminMsg = document.getElementById('adminMsg');
+
+let adminLogged = false;
+
+function openAdminModal(){ adminPass.value=''; adminMsg.textContent='Введите пароль администратора.'; adminModal.style.display='flex'; }
+function closeAdminModal(){ adminModal.style.display='none'; }
+
+openAdminBtn && openAdminBtn.addEventListener('click', openAdminModal);
+adminCancel && adminCancel.addEventListener('click', closeAdminModal);
+
+// Проверяем хеш в localStorage: если нет — при первом вводе предложим установить
+async function tryAdminLogin(){
+  const v = adminPass.value || '';
+  if (!v) { adminMsg.textContent='Введите пароль.'; return; }
+  const h = await sha256Hex(v);
+  const stored = localStorage.getItem(LS.adminHash);
+  if (!stored){
+    // первый раз — сохраним хеш
+    localStorage.setItem(LS.adminHash, h);
+    adminMsg.textContent='Пароль установлен. Вход выполнен.'; adminPass.value='';
+    enterAdmin(); return;
+  }
+  if (h === stored){ adminMsg.textContent='Вход успешен.'; adminPass.value=''; enterAdmin(); }
+  else { adminMsg.textContent='Неверный пароль.'; }
+}
+
+adminLoginBtn && adminLoginBtn.addEventListener('click', tryAdminLogin);
+
+function enterAdmin(){ adminLogged = true; adminModal.style.display='none'; adminPanel.style.display='block'; loadAdminForDate(new Date()); }
+adminLogoutBtn && adminLogoutBtn.addEventListener('click', ()=>{ adminLogged=false; adminPanel.style.display='none'; });
+
+// Schedule persistence
+function saveScheduleToStorage(){
+  try{ const s = JSON.stringify(scheduleData); localStorage.setItem(LS.schedule, s); adminMsg && (adminMsg.textContent='Сохранено.'); render(); }
+  catch(e){ console.warn(e); }
+}
+
+function loadScheduleFromStorage(){
+  try{
+    const s = localStorage.getItem(LS.schedule);
+    if (s){ const parsed = JSON.parse(s);
+      // revive Date objects
+      for (const d of parsed) d.date = new Date(d.date);
+      return parsed;
+    }
+  }catch(e){console.warn(e)}
+  return null;
+}
+
+// при загрузке страницы пытаемся восстановить расписание
+(function initLoad(){
+  const fromStorage = loadScheduleFromStorage();
+  if (fromStorage) { scheduleData.length = 0; scheduleData.push(...fromStorage); render(); }
+})();
+
+// Admin: показать список стримов для выбранной даты
+function findDayByISO(iso){ return scheduleData.find(d=>d.dateISO===iso); }
+
+function loadAdminForDate(dateObj){
+  const iso = dateObj.toISOString().slice(0,10);
+  adminDate.value = iso;
+  adminStreamsList.innerHTML = '';
+  let day = findDayByISO(iso);
+  if (!day){ day = { date: new Date(dateObj), dateISO: iso, weekday: '', weekdayShort:'', dateStr: iso, dayNum: iso.slice(8,10), entries: [] }; scheduleData.push(day); }
+  // render streams
+  day.entries.forEach((e, idx)=>{
+    const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='center';
+    row.innerHTML = `<input data-idx="${idx}" class="as-start" value="${e.start}" style="width:72px;padding:6px;border-radius:6px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)" />
+      <input data-idx="${idx}" class="as-end" value="${e.end}" style="width:72px;padding:6px;border-radius:6px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)" />
+      <input data-idx="${idx}" class="as-title" value="${escapeHtml(e.title)}" style="flex:1;padding:6px;border-radius:6px;background:#0b0b0d;color:#e6eef3;border:1px solid rgba(255,255,255,0.03)" />
+      <button data-idx="${idx}" class="as-del btn secondary">Удалить</button>`;
+    adminStreamsList.appendChild(row);
+  });
+  // add handlers
+  adminStreamsList.querySelectorAll('.as-del').forEach(btn=> btn.addEventListener('click', (ev)=>{
+    const i = Number(btn.dataset.idx); day.entries.splice(i,1); saveScheduleToStorage(); loadAdminForDate(dateObj);
+  }));
+}
+
+adminDate && adminDate.addEventListener('change', ()=>{ const d = new Date(adminDate.value); loadAdminForDate(d); });
+
+addStreamBtn && addStreamBtn.addEventListener('click', ()=>{
+  const iso = adminDate.value || (new Date()).toISOString().slice(0,10);
+  let day = findDayByISO(iso);
+  if (!day){ day = { date: new Date(iso), dateISO: iso, weekday:'', weekdayShort:'', dateStr: iso, dayNum: iso.slice(8,10), entries: [] }; scheduleData.push(day); }
+  day.entries.push({ start: '20:00', end: '21:00', title: 'Новый стрим', topics: [] });
+  saveScheduleToStorage(); loadAdminForDate(new Date(iso));
+});
+
+adminSaveBtn && adminSaveBtn.addEventListener('click', ()=>{ // простое сохранение: считываем поля adminStreamsList, применяем
+  // поскольку inputs изменяются вручную, прочитаем текущие значения
+  const iso = adminDate.value; const day = findDayByISO(iso); if (!day) return;
+  const rows = adminStreamsList.children;
+  for (let i=0;i<rows.length;i++){
+    const r = rows[i]; const start = r.querySelector('.as-start').value; const end = r.querySelector('.as-end').value; const title = unescapeHtml(r.querySelector('.as-title').value);
+    day.entries[i].start = start; day.entries[i].end = end; day.entries[i].title = title;
+  }
+  saveScheduleToStorage();
+});
+
+// expose a helper to check if admin exists
+function isAdminSet(){ return !!localStorage.getItem(LS.adminHash); }
+
+// if admin not set, show small hint on load
+if (!isAdminSet()){ console.info('Admin password not set - first login will create it (stored as SHA-256 hash in localStorage).'); }
+
+</script>
+</body>
+</html>
